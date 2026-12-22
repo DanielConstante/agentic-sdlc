@@ -24,4 +24,6 @@ In **Settings → Rules → Rulesets**, create a branch ruleset for `main`, `sta
 3. Require status checks: your tests, plus `allowed-source` for `main` and `staging`.
 4. For `main`, allow only merge commits.
 
+This repository's own rules are in [`.github/rulesets`](../.github/rulesets). You can import them with **New ruleset → Import a ruleset**, after changing the check names to match your CI. They ask for a pull request but no approval, because a single maintainer cannot approve their own.
+
 Then turn on secret scanning and push protection in the security settings. In **Settings → Environments**, add required reviewers to `production`. Some of these need a public repository or a paid plan.
