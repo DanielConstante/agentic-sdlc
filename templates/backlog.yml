@@ -1,0 +1,15 @@
+# Highest priority first. Move finished work to completed/YYYY-MM.yml.
+#
+# - id: short-kebab-case-id
+#   title: Short title
+#   priority: high            # critical | high | medium | low
+#   status: pending           # pending | in_progress | blocked | testing
+#   created: '2026-01-31'
+#   requested_by: Name or team
+#   impact: |
+#     Before: what is wrong or missing.
+#     After: what will be better.
+#   subtasks:
+#     - { text: First step, done: false }
+#   deployed: 'no'            # no | staging | 'YYYY-MM-DD' (production)
+tasks: []

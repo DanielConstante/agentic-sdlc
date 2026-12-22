@@ -1,0 +1,268 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agentic SDLC project config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer"
+    },
+    "appPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "specs": {
+          "type": "string"
+        },
+        "qa": {
+          "type": "string"
+        },
+        "tasks": {
+          "type": "string"
+        },
+        "trace": {
+          "type": "string"
+        },
+        "cache": {
+          "type": "string"
+        },
+        "sessions": {
+          "type": "string"
+        }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "install": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        },
+        "typecheck": {
+          "type": "string"
+        },
+        "lint": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        },
+        "testRelated": {
+          "type": "string"
+        },
+        "e2e": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "dependencyAudit": {
+          "type": "string"
+        },
+        "staticSecurity": {
+          "type": "string"
+        }
+      }
+    },
+    "environments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "branch"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "properties": {
+        "production": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        },
+        "staging": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        },
+        "development": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protectedBranches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbiddenRemotes": {
+          "type": "array"
+        },
+        "forbiddenFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "commitTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aiAttribution": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "block"
+          ]
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protectedBranches": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "off"
+          ]
+        },
+        "forbiddenFiles": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "off"
+          ]
+        },
+        "secrets": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "off"
+          ]
+        },
+        "commitMessage": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "off"
+          ]
+        },
+        "qaReport": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "off"
+          ]
+        },
+        "specFolder": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "off"
+          ]
+        },
+        "specFolderThreshold": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "destructiveDatabase": {
+          "type": "string",
+          "enum": [
+            "block",
+            "warn",
+            "off"
+          ]
+        }
+      }
+    },
+    "userTypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "userEnv": {
+            "type": "string"
+          },
+          "passwordEnv": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "uiPolish": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skill": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "$schema": {
+      "type": "string"
+    }
+  }
+}

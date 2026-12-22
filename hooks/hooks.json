@@ -1,0 +1,18 @@
+{
+  "description": "Commit, push and database guards, a local record of what ran, and a session log. Inactive in any project without .sdlc/config.json. Sends nothing over the network.",
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" guard", "timeout": 60 }] },
+      { "matcher": "Task|Agent|Skill", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" observe", "timeout": 10 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Write|Edit|MultiEdit", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" observe", "timeout": 10 }] }
+    ],
+    "PreCompact": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" session", "timeout": 20 }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" session", "timeout": 20 }] }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "danielconstante",
+  "owner": { "name": "Daniel Constante", "url": "https://github.com/DanielConstante" },
+  "metadata": { "description": "A gated development lifecycle for Claude Code, plus the design tools it works with." },
+  "plugins": [
+    {
+      "name": "agentic-sdlc",
+      "source": "./",
+      "description": "Gated development lifecycle: approvals, reviews, QA, git flow and guard hooks.",
+      "category": "workflow"
+    },
+    {
+      "name": "unslop",
+      "source": { "source": "github", "repo": "heydamir/unslop", "sha": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd" },
+      "description": "By Damir Sokolovsky (CC BY 4.0), installed from its own repository. Used by the screen polish step.",
+      "author": { "name": "Damir Sokolovsky", "url": "https://github.com/heydamir" },
+      "license": "CC-BY-4.0",
+      "category": "design"
+    },
+    {
+      "name": "seecode",
+      "source": { "source": "github", "repo": "Aryanutkarsh/SeeCode", "sha": "99252b42731e049fc1bbe093c4e508450750b0c7" },
+      "description": "By Aryanutkarsh (MIT), installed from its own repository. Optional, for architecture diagrams.",
+      "author": { "name": "Aryanutkarsh", "url": "https://github.com/Aryanutkarsh" },
+      "license": "MIT",
+      "category": "design"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "agentic-sdlc",
+  "version": "0.1.0",
+  "description": "Agentic SDLC for Claude Code: AI agents take work from idea to release, with your approval at every phase, code and security reviews, QA, git flow and guard hooks.",
+  "author": {
+    "name": "Daniel Constante",
+    "url": "https://github.com/DanielConstante"
+  },
+  "homepage": "https://github.com/DanielConstante/agentic-sdlc",
+  "repository": "https://github.com/DanielConstante/agentic-sdlc",
+  "license": "MIT",
+  "keywords": [
+    "agentic-sdlc",
+    "sdlc",
+    "ai-agents",
+    "claude-code",
+    "spec-driven-development",
+    "code-review",
+    "security-review",
+    "qa",
+    "git-flow",
+    "governance",
+    "hooks"
+  ]
+}
