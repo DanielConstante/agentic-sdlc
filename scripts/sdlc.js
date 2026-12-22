@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
-/** node sdlc.js init [--rules] [--github] | doctor | report. Never overwrites a file. */
+/** node sdlc.js init [--mode=light|standard|strict] [--rules] [--github] | doctor | report. Never overwrites a file. */
 const fs = require('fs');
 const path = require('path');
-const { DEFAULTS, load } = require('./lib/config');
+const { DEFAULTS, MODE_SETTINGS, load } = require('./lib/config');
 const { git, lines, branch } = require('./lib/git');
 
 const PLUGIN = path.resolve(__dirname, '..');
@@ -56,9 +56,12 @@ function detect() {
 }
 
 function init(flags) {
+  const asked = (flags.find((f) => f.startsWith('--mode=')) || '--mode=standard').slice(7);
+  if (!Object.prototype.hasOwnProperty.call(MODE_SETTINGS, asked)) { console.error(`mode must be ${Object.keys(MODE_SETTINGS).join(', ')}`); return 1; }
   const found = detect();
-  const { version, ...rest } = DEFAULTS;
-  put('.sdlc/config.json', `${JSON.stringify({ $schema: 'https://raw.githubusercontent.com/DanielConstante/agentic-sdlc/main/templates/config.schema.json', version, ...rest, ...found }, null, 2)}\n`);
+  // gates and waivers come from the mode, so they are written only when a project changes one.
+  const { version, mode: _mode, gates: _gates, waivers: _waivers, ...rest } = DEFAULTS;
+  put('.sdlc/config.json', `${JSON.stringify({ $schema: 'https://raw.githubusercontent.com/DanielConstante/agentic-sdlc/main/templates/config.schema.json', version, mode: asked, ...rest, ...found }, null, 2)}\n`);
   put('.sdlc/.gitignore', 'cache/\nsessions/\ntrace.jsonl\nqa/reports/\nspecs/.active\n');
   put('.sdlc/tasks/backlog.yml', fs.readFileSync(path.join(PLUGIN, 'templates/backlog.yml'), 'utf8'));
   put('.sdlc/qa/_TEMPLATE.md', fs.readFileSync(path.join(PLUGIN, 'templates/qa-matrix.md'), 'utf8'));
@@ -76,7 +79,8 @@ function doctor() {
   if (!p) { console.log('FAIL  no .sdlc/config.json here. Run /agentic-sdlc:setup.'); return 1; }
   let bad = 0;
   const row = (ok, text) => { if (ok === false) bad += 1; console.log(`${ok === null ? 'NOTE' : ok ? 'OK  ' : 'FAIL'}  ${text}`); };
-  row(p.errors.length === 0, p.errors.length ? p.errors.join('; ') : 'config is valid');
+  row(p.errors.length === 0, p.errors.length ? p.errors.join('; ') : `config is valid, mode is ${p.cfg.mode}`);
+  Object.entries(p.cfg.gates).forEach(([k, v]) => console.log(`      ${k}: ${v}`));
   row(Number(process.versions.node.split('.')[0]) >= 18, `Node ${process.versions.node}`);
   row(git(p.root, ['rev-parse', '--git-dir']) !== null, 'inside a git repository');
   Object.entries(p.cfg.commands).forEach(([k, v]) => { if (!v) row(null, `commands.${k} is blank: its checks will be reported as SKIPPED`); });
@@ -108,5 +112,5 @@ function report() {
 
 const [cmd, ...flags] = process.argv.slice(2);
 const run = { init: () => init(flags), doctor, report }[cmd];
-if (!run) { console.error('usage: sdlc.js init [--rules] [--github] | doctor | report'); process.exit(1); }
+if (!run) { console.error('usage: sdlc.js init [--mode=light|standard|strict] [--rules] [--github] | doctor | report'); process.exit(1); }
 process.exitCode = run();

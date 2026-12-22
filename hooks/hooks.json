@@ -1,8 +1,11 @@
 {
-  "description": "Commit, push and database guards, a local record of what ran, and a session log. Inactive in any project without .sdlc/config.json. Sends nothing over the network.",
+  "description": "Commit, push and database guards, a reminder of where the work stands, a local record of what ran, and a session log. Inactive in any project without .sdlc/config.json. Sends nothing over the network.",
   "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" resume", "timeout": 20 }] }
+    ],
     "PreToolUse": [
-      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" guard", "timeout": 60 }] },
+      { "matcher": "Bash|PowerShell", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" guard", "timeout": 60 }] },
       { "matcher": "Task|Agent|Skill", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run.js\" observe", "timeout": 10 }] }
     ],
     "PostToolUse": [

@@ -1,6 +1,6 @@
 {
   "name": "agentic-sdlc",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Agentic SDLC for Claude Code: AI agents take work from idea to release, with your approval at every phase, code and security reviews, QA, git flow and guard hooks.",
   "author": {
     "name": "Daniel Constante",
