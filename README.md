@@ -24,7 +24,7 @@ AI can write code faster than anyone can check it. That leads to familiar proble
 
 ## Quick start
 
-You need Claude Code, Node.js 18 or newer, and Git. On Windows, use Git Bash.
+You need Claude Code, Node.js 18 or newer, and Git. It works on macOS, Linux and Windows.
 
 **1. Install the plugin** from inside Claude Code, then restart it:
 
@@ -45,7 +45,23 @@ You need Claude Code, Node.js 18 or newer, and Git. On Windows, use Git Bash.
 /agentic-sdlc:sdlc add a "refer a colleague" link to the account page
 ```
 
+For a small bug, take the short path:
+
+```text
+/agentic-sdlc:fix the invite email has the wrong link
+```
+
 Nothing changes in a project until you run setup there.
+
+## Choose how strict it is
+
+| Mode | Good for | What it does |
+|---|---|---|
+| `light` | Prototypes and solo work | Warns about process. Still blocks secrets and database wipes. |
+| `standard` | Most projects (default) | Also blocks direct pushes and app code without a passing QA report |
+| `strict` | Teams with firm rules | Also requires a spec for larger changes, and turns waivers off |
+
+Pick one during setup, and change any single guard later. [Compare the modes](docs/configuration.md#modes)
 
 ## How it works
 
@@ -69,7 +85,7 @@ flowchart LR
 | Build | Code, tests and `progress.md` | Does each step pass its check? |
 | Reviews and QA | One PASS or FAIL report | Is it correct, secure and safe to ship? |
 
-The documents live in your repository, so your team can review the reasoning as well as the code. If a session ends halfway, the next one picks up at the first unfinished phase.
+The documents live in your repository, so your team can review the reasoning as well as the code. If a session ends halfway, the next one starts by telling Claude which work is active, its phase and the next task.
 
 **Three helper agents** support the main conversation: a **researcher** that finds what exists, a **tester** that writes and runs tests, and a **reviewer** that reads the change with fresh eyes. Planning stays in the main conversation, so you always see what you are approving.
 
@@ -80,6 +96,7 @@ The documents live in your repository, so your team can review the reasoning as 
 | Command | Use it to |
 |---|---|
 | `/agentic-sdlc:sdlc` | Take a feature or bug through every phase |
+| `/agentic-sdlc:fix` | Fix a small bug: cause, failing test, fix, review |
 | `/agentic-sdlc:tasks` | Manage the backlog |
 | `/agentic-sdlc:setup` | Set up or repair a project |
 
@@ -129,9 +146,9 @@ Hooks check commands before Claude runs them. For example, if Claude tries `git 
 | Commit messages without a type, such as `fix:` | block | none |
 | Five or more app files with no spec | warn | not needed |
 
-Set each one to `block`, `warn` or `off` in `.sdlc/config.json`. Waivers are recorded.
+These are the `standard` defaults. Set each one to `block`, `warn` or `off` in `.sdlc/config.json`. Waivers are recorded, and `strict` mode turns them off.
 
-> **Guard rails, not a security boundary.** The guards see commands Claude runs through its Bash tool. They do not see your own terminal, and a script can hide a command from them. Keep GitHub branch protection, secret scanning and separate database accounts as your real controls. [Known limits](docs/architecture.md#known-limits)
+> **Guard rails, not a security boundary.** The guards see commands Claude runs through its Bash and PowerShell tools. They do not see your own terminal, and a script can hide a command from them. Keep GitHub branch protection, secret scanning and separate database accounts as your real controls. [Known limits](docs/architecture.md#known-limits)
 
 ## Branches and environments
 
@@ -162,7 +179,7 @@ See [more companion tools](docs/companions.md) for demos and visual explainers.
 The process does not depend on one. Setup detects common JavaScript, TypeScript, Ruby, Python and Go tools, and you can enter any other command yourself.
 
 **Is this too much for a small fix?**
-Use only what you need. For a typo, commit as usual. For a small fix, run `/agentic-sdlc:verify`. You can also set the QA gate to `warn`.
+Use only what you need. For a typo, commit as usual. For a small bug, use `/agentic-sdlc:fix`. For a prototype, choose `light` mode.
 
 **Does it send my code anywhere?**
 The plugin itself sends nothing over the network. Claude Code still talks to its model provider as usual, and your own commands do whatever they normally do.

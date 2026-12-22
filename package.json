@@ -1,6 +1,6 @@
 {
   "name": "agentic-sdlc",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Tests for the agentic-sdlc Claude Code plugin. It has no dependencies.",
   "license": "MIT",
@@ -8,6 +8,6 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test tests/commits.test.js tests/policies.test.js tests/push-and-database.test.js tests/hooks.test.js tests/tools.test.js tests/repo.test.js"
+    "test": "node --test tests/commits.test.js tests/policies.test.js tests/push-and-database.test.js tests/hooks.test.js tests/tools.test.js tests/repo.test.js tests/powershell.test.js tests/modes-and-resume.test.js"
   }
 }

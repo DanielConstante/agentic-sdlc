@@ -263,6 +263,21 @@
     },
     "$schema": {
       "type": "string"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "light",
+        "standard",
+        "strict"
+      ]
+    },
+    "waivers": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "block"
+      ]
     }
   }
 }
