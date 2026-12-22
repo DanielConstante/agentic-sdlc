@@ -53,14 +53,6 @@
           {
             "context": "test (windows-latest, 22)",
             "integration_id": 15368
-          },
-          {
-            "context": "test (macos-latest, 18)",
-            "integration_id": 15368
-          },
-          {
-            "context": "test (macos-latest, 22)",
-            "integration_id": 15368
           }
         ]
       }
