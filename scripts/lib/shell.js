@@ -11,24 +11,38 @@ const HEREDOC = /<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2(?=
 const heredocBodies = (raw) => [...raw.matchAll(HEREDOC)].map((m) => m[4]);
 const stripHeredocs = (raw) => raw.replace(HEREDOC, (_all, _q, _tag, rest) => `${rest}\n`);
 
-/** Split into segments on ; & | && || and newlines, honouring quotes. */
-function segments(raw) {
-  const text = stripHeredocs(raw.replace(/\\\r?\n/g, ' '));
+/** PowerShell here-strings become ordinary single-quoted strings. */
+const HERE_STRING = /@(['"])[ \t]*\r?\n([\s\S]*?)\r?\n\1@/g;
+const inlineHereStrings = (raw) => raw.replace(HERE_STRING, (_all, _q, body) => `'${body.replace(/'/g, "''")}'`);
+
+/** Split into segments on ; & | && || and newlines, honouring the quoting of bash or PowerShell. */
+function segments(raw, ps) {
+  const text = ps ? inlineHereStrings(raw).replace(/`\r?\n/g, ' ') : stripHeredocs(raw.replace(/\\\r?\n/g, ' '));
   const out = [];
   let tokens = [];
   let cur = null;
   let quote = null;
-  const endToken = () => { if (cur !== null) tokens.push(cur); cur = null; };
-  const endSegment = () => { endToken(); if (tokens.length) out.push(tokens); tokens = []; };
+  const flush = () => { if (tokens.length) out.push(tokens); tokens = []; };
+  const endToken = () => {
+    const token = cur;
+    cur = null;
+    if (ps && (token === '{' || token === '}')) flush();
+    else if (token !== null) tokens.push(token);
+  };
+  const endSegment = () => { endToken(); flush(); };
   for (let i = 0; i < text.length; i += 1) {
     const c = text[i];
+    const next = text[i + 1] || '';
     if (quote) {
-      if (c === quote) quote = null;
-      else if (c === '\\' && quote === '"' && /["\\$`]/.test(text[i + 1] || '')) { i += 1; cur += text[i]; }
+      if (ps && c === quote && next === quote) { i += 1; cur += c; }
+      else if (c === quote) quote = null;
+      else if (ps && quote === '"' && c === '`') { i += 1; cur += next; }
+      else if (!ps && c === '\\' && quote === '"' && /["\\$`]/.test(next)) { i += 1; cur += next; }
       else cur += c;
     } else if (c === "'" || c === '"') { quote = c; cur = cur ?? ''; }
-    else if (c === '\\' && /[\s"'\\;&|()]/.test(text[i + 1] || '')) { i += 1; cur = (cur ?? '') + text[i]; }
-    else if (c === '&' && (text[i - 1] === '>' || text[i + 1] === '>')) cur = (cur ?? '') + c;
+    else if (ps && c === '`') { i += 1; cur = (cur ?? '') + next; }
+    else if (!ps && c === '\\' && /[\s"'\\;&|()]/.test(next)) { i += 1; cur = (cur ?? '') + next; }
+    else if (c === '&' && (text[i - 1] === '>' || next === '>')) cur = (cur ?? '') + c;
     else if (/[;&|\n()]/.test(c)) endSegment();
     else if (/\s/.test(c)) endToken();
     else cur = (cur ?? '') + c;
@@ -38,37 +52,54 @@ function segments(raw) {
 }
 
 const WRAPPERS = new Set(['sudo', 'env', 'command', 'time', 'nohup', 'exec', '{', 'then', 'do', 'else', '!']);
-const program = (token) => path.posix.basename(String(token).replace(/\\/g, '/')).replace(/\.exe$/i, '');
+const program = (token, ps) => {
+  const name = path.posix.basename(String(token).replace(/\\/g, '/')).replace(/\.(exe|cmd)$/i, '');
+  return ps ? name.toLowerCase() : name;
+};
+
+/** The command line another shell is asked to run: { text, ps }, or null. */
+function nested(cmd) {
+  const after = (i) => (i >= 0 && cmd.args[i + 1] !== undefined ? cmd.args.slice(i + 1).join(' ') : null);
+  if (/^(ba|z|da)?sh$/.test(cmd.program)) { const i = cmd.args.findIndex((a) => /^-[a-z]*c$/.test(a)); return i >= 0 && cmd.args[i + 1] ? { text: cmd.args[i + 1], ps: false } : null; }
+  if (/^(powershell|pwsh)$/i.test(cmd.program)) { const text = after(cmd.args.findIndex((a) => /^[-/]c(ommand)?$/i.test(a))); return text && { text, ps: true }; }
+  if (/^cmd$/i.test(cmd.program)) { const text = after(cmd.args.findIndex((a) => /^\/\/?[ck]$/i.test(a))); return text && { text, ps: false }; }
+  if (/^(iex|invoke-expression)$/i.test(cmd.program)) return { text: cmd.args.filter((a) => !/^-command$/i.test(a)).join(' '), ps: true };
+  if (cmd.program === 'eval') return { text: cmd.args.join(' '), ps: false };
+  return null;
+}
 
 /** [{ env, program, args, text }] for every program the command line runs. */
-function parse(raw, depth = 0) {
+function parse(raw, ps = false, depth = 0) {
   const found = [];
-  for (const tokens of segments(raw)) {
-    const env = {};
+  const session = {};
+  for (const tokens of segments(raw, ps)) {
+    const set = ps && tokens.join(' ').match(/^\$env:([A-Za-z_]\w*)\s*=\s*([\s\S]*)$/i);
+    if (set) { session[set[1]] = set[2].trim(); continue; }
+    const env = { ...session };
     let i = 0;
     for (; i < tokens.length; i += 1) {
-      const m = tokens[i].match(/^([A-Za-z_]\w*)=([\s\S]*)$/);
+      const m = !ps && tokens[i].match(/^([A-Za-z_]\w*)=([\s\S]*)$/);
       if (m) env[m[1]] = m[2];
       else if (!WRAPPERS.has(tokens[i])) break;
     }
     if (i >= tokens.length) continue;
-    const cmd = { env, program: program(tokens[i]), args: tokens.slice(i + 1), text: tokens.slice(i).join(' ') };
-    const c = cmd.args.findIndex((a) => /^-[a-z]*c$/.test(a));
-    if (depth < 3 && /^(ba|z|da)?sh$/.test(cmd.program) && c >= 0 && cmd.args[c + 1]) {
-      parse(cmd.args[c + 1], depth + 1).forEach((n) => found.push({ ...n, env: { ...env, ...n.env } }));
-    } else found.push(cmd);
+    const cmd = { env, program: program(tokens[i], ps), args: tokens.slice(i + 1), text: tokens.slice(i).join(' ') };
+    const inner = depth < 3 ? nested(cmd) : null;
+    if (inner) parse(inner.text, inner.ps, depth + 1).forEach((n) => found.push({ ...n, env: { ...env, ...n.env } }));
+    else found.push(cmd);
   }
   return found;
 }
 
 const toNative = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : p);
+const MOVES = new Set(['cd', 'pushd', 'chdir', 'sl', 'set-location', 'push-location']);
 
 /** Every git call, with the directory it runs in. */
-function gitCalls(raw, cwd) {
+function gitCalls(raw, cwd, ps = false) {
   let dir = cwd;
   const calls = [];
-  for (const cmd of parse(raw)) {
-    if (cmd.program === 'cd' && cmd.args[0]) { dir = path.resolve(dir, toNative(cmd.args[0])); continue; }
+  for (const cmd of parse(raw, ps)) {
+    if (MOVES.has(cmd.program)) { const to = cmd.args.find((a) => !a.startsWith('-')); if (to) dir = path.resolve(dir, toNative(to)); continue; }
     if (cmd.program !== 'git') continue;
     let at = dir;
     let i = 0;

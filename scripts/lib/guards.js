@@ -85,11 +85,11 @@ function qaProblem({ root, cfg }, appFiles) {
 const ATTRIBUTION = /co-authored-by:[^\n]*(claude|anthropic|copilot|chatgpt|openai|gemini)|generated (with|by)[^\n]*(claude|copilot|chatgpt|gemini)|claude\.com\/claude-code/i;
 
 /** Findings: { gate, mode, message, waiver }. The caller decides what a mode does. */
-function checkGit(raw, cwd) {
+function checkGit(raw, cwd, ps = false) {
   const findings = [];
   const events = [];
   let project = null;
-  const calls = gitCalls(raw, cwd);
+  const calls = gitCalls(raw, cwd, ps);
   const branches = new Map();
   let stagedHere = false;
 
@@ -100,8 +100,9 @@ function checkGit(raw, cwd) {
     const add = (gate, message, waiver) => {
       const mode = cfg.gates[gate] || 'block';
       if (mode === 'off') return;
-      if (waiver && call.env[waiver] === '1') { events.push({ event: 'gate_waived', rule: gate }); return; }
-      findings.push({ gate, mode, message, waiver });
+      const usable = cfg.waivers === 'allow' ? waiver : undefined;
+      if (usable && call.env[usable] === '1') { events.push({ event: 'gate_waived', rule: gate }); return; }
+      findings.push({ gate, mode, message, waiver: usable });
     };
     const here = branches.get(root) ?? branch(call.dir);
     const moved = switchedBranch(call);
@@ -167,8 +168,8 @@ function checkPush(call, here, cfg, add) {
   if (hit.length) add('protectedBranches', `direct push to ${hit.join(', ')}. Open a pull request instead.`, 'ALLOW_PROTECTED_PUSH');
 }
 
-const READERS = new Set(['grep', 'rg', 'cat', 'echo', 'printf', 'git', 'head', 'tail', 'less', 'more', 'sed', 'awk', 'ls', 'find', 'wc', 'diff', 'code']);
-const SQL_CLIENTS = /\b(psql|mysql|mariadb|sqlite3|sqlcmd|mongosh?|dbconsole|cockroach)\b/;
+const READERS = new Set(['select-string', 'get-content', 'write-output', 'write-host', 'sls', 'gc', 'type', 'grep', 'rg', 'cat', 'echo', 'printf', 'git', 'head', 'tail', 'less', 'more', 'sed', 'awk', 'ls', 'find', 'wc', 'diff', 'code']);
+const SQL_CLIENTS = /\b(psql|mysql|mariadb|sqlite3|sqlcmd|mongosh?|dbconsole|cockroach|invoke-sqlcmd)\b/i;
 const TASKS = [
   /\bdb:(seed|reset|drop|setup|purge|rollback|wipe|schema:load|truncate_all|migrate:(reset|undo:all))\b/,
   /\bmigrate:(fresh|reset|refresh|rollback)\b/,
@@ -181,11 +182,11 @@ const RUNNERS = /\b(rails|rake|runner|console|node|python3?|manage\.py|tinker|ts
 const sqlDanger = (sql) => sql.split(';').some((s) => /\btruncate\s+(table\s+)?["`\w]/i.test(s) || /\bdrop\s+(table|database|schema)\b/i.test(s) || /\bdropDatabase\b/.test(s)
   || (/\b(delete\s+from|update\s+["`\w.]+\s+set)\b/i.test(s) && !/\bwhere\b/i.test(s)));
 
-function checkDatabase(raw, cwd) {
+function checkDatabase(raw, cwd, ps = false) {
   const project = load(cwd);
   if (!project || project.cfg.gates.destructiveDatabase === 'off') return { project, findings: [], events: [] };
-  const cmds = parse(raw);
-  const waiver = 'ALLOW_DB_DESTRUCTIVE';
+  const cmds = parse(raw, ps);
+  const waiver = project.cfg.waivers === 'allow' ? 'ALLOW_DB_DESTRUCTIVE' : undefined;
   let why = null;
   let waived = false;
   cmds.forEach((c) => {
@@ -195,7 +196,7 @@ function checkDatabase(raw, cwd) {
     else if (SQL_CLIENTS.test(c.text) && sqlDanger(raw)) reason = 'it runs SQL that drops, empties or rewrites whole tables';
     else if (RUNNERS.test(c.text) && ORM.test(`${c.text}\n${heredocBodies(raw).join('\n')}`)) reason = 'it runs code that deletes every row';
     if (!reason) return;
-    if (c.env[waiver] === '1') waived = true; else why = reason;
+    if (waiver && c.env[waiver] === '1') waived = true; else why = reason;
   });
   return {
     project,

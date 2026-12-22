@@ -40,13 +40,14 @@ const payload = (dir, command) => ({ tool_name: 'Bash', tool_input: { command },
 /** The real hook process, as Claude Code runs it. */
 const bashProcess = (dir, command) => hook('guard', payload(dir, command));
 /** The same decision without starting a process, for the many small cases. */
-function bash(dir, command) {
-  const r = decide(payload(dir, command));
+function bash(dir, command, tool = 'Bash') {
+  const r = decide({ ...payload(dir, command), tool_name: tool });
   return { code: r.code, err: r.err || '', out: r.out ? JSON.stringify(r.out) : '' };
 }
+const powershell = (dir, command) => bash(dir, command, 'PowerShell');
 function blocked(r, why) {
   assert.equal(r.code, 2, `expected a block, got ${r.code}: ${r.err}`);
   if (why) assert.match(r.err, why);
 }
 const allowed = (r) => assert.equal(r.code, 0, `expected no block: ${r.err}`);
-module.exports = { ROOT, git, write, project, hook, bash, bashProcess, blocked, allowed };
+module.exports = { ROOT, git, write, project, hook, bash, powershell, bashProcess, blocked, allowed };
